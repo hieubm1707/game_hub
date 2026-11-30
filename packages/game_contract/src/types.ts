@@ -133,6 +133,8 @@ export interface GameRecord {
   shortDescription: string;
   description: string;
   howToPlay?: string;
+  defaultLocale?: string;
+  supportedLocales?: string[];
   translations?: GameTranslations;
   categories: string[];
   tags: string[];

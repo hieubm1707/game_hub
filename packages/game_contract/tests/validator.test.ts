@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   isSafeHttpUrl,
   isSafePublicAssetPath,
+  manifestToGameRecordDraft,
+  normalizeGameLocales,
+  resolveGameLocale,
   sanitizeTranslations,
   toCompactTranslations,
   validateBridgeMessage,
@@ -212,4 +215,27 @@ describe('game_contract manifest validation', () => {
     expect(isSafePublicAssetPath('data:text/html,<script>alert(1)</script>')).toBe(false);
     expect(isSafePublicAssetPath('/Users/admin/icon.png')).toBe(false);
   });
+
+  it('persists defaultLocale/supportedLocales on manifest draft and resolves launch locale safely', () => {
+    const manifest = createValidManifest();
+    manifest.metadata.defaultLocale = 'vi';
+    manifest.metadata.supportedLocales = ['vi', 'en'];
+    const draft = manifestToGameRecordDraft(manifest);
+    expect(draft.defaultLocale).toBe('vi');
+    expect(draft.supportedLocales).toEqual(['vi', 'en']);
+
+    expect(normalizeGameLocales(['ja'], 'en')).toEqual({
+      defaultLocale: 'en',
+      supportedLocales: ['en', 'ja'],
+    });
+
+    expect(resolveGameLocale('vi', { defaultLocale: 'en', supportedLocales: ['en', 'vi'] })).toBe('vi');
+    expect(resolveGameLocale('vi-VN', { defaultLocale: 'en', supportedLocales: ['en', 'vi'] })).toBe('vi');
+    expect(resolveGameLocale('ja', { defaultLocale: 'en', supportedLocales: ['en', 'vi'] })).toBe('en');
+    expect(resolveGameLocalesFallback()).toBe('en');
+  });
 });
+
+function resolveGameLocalesFallback() {
+  return resolveGameLocale('ja', undefined);
+}

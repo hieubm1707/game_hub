@@ -213,8 +213,68 @@ export function toCompactTranslations(
   }) as CompactGameTranslations | undefined;
 }
 
+function normalizeLocaleCode(value: string): string {
+  return value.trim().replace(/_/g, '-').toLowerCase();
+}
+
+/** Normalizes defaultLocale and supportedLocales, ensuring defaultLocale is non-empty and included. */
+export function normalizeGameLocales(
+  supportedLocales?: readonly string[],
+  defaultLocale?: string
+): { defaultLocale: string; supportedLocales: string[] } {
+  const normalizedList: string[] = [];
+  for (const raw of supportedLocales ?? []) {
+    const clean = typeof raw === 'string' ? raw.trim() : '';
+    if (!clean) continue;
+    if (!normalizedList.some((item) => normalizeLocaleCode(item) === normalizeLocaleCode(clean))) {
+      normalizedList.push(clean);
+    }
+  }
+  const cleanDefault = defaultLocale?.trim() || normalizedList[0] || 'en';
+  if (!normalizedList.some((item) => normalizeLocaleCode(item) === normalizeLocaleCode(cleanDefault))) {
+    normalizedList.unshift(cleanDefault);
+  }
+  return {
+    defaultLocale: cleanDefault,
+    supportedLocales: normalizedList,
+  };
+}
+
+/**
+ * Resolves the requested Hub locale against a game's configured `supportedLocales`
+ * and `defaultLocale`, returning the canonical locale string to pass on launch.
+ */
+export function resolveGameLocale(
+  requestedLocale: string | undefined,
+  gameLocales?: { defaultLocale?: string; supportedLocales?: readonly string[] }
+): string {
+  const { defaultLocale, supportedLocales } = normalizeGameLocales(
+    gameLocales?.supportedLocales,
+    gameLocales?.defaultLocale
+  );
+  const req = requestedLocale?.trim();
+  if (!req) return defaultLocale;
+
+  const normalizedReq = normalizeLocaleCode(req);
+  const exact = supportedLocales.find((loc) => normalizeLocaleCode(loc) === normalizedReq);
+  if (exact) return exact;
+
+  const primaryReq = normalizedReq.split('-')[0];
+  if (primaryReq) {
+    const primaryMatch = supportedLocales.find(
+      (loc) => normalizeLocaleCode(loc).split('-')[0] === primaryReq
+    );
+    if (primaryMatch) return primaryMatch;
+  }
+  return defaultLocale;
+}
+
 export function manifestToGameRecordDraft(manifest: GameManifest, nowIso = new Date().toISOString()) {
   const translations = sanitizeTranslations(manifest.metadata.translations);
+  const { defaultLocale, supportedLocales } = normalizeGameLocales(
+    manifest.metadata.supportedLocales,
+    manifest.metadata.defaultLocale
+  );
   return {
     id: manifest.id,
     slug: manifest.slug,
@@ -222,6 +282,8 @@ export function manifestToGameRecordDraft(manifest: GameManifest, nowIso = new D
     shortDescription: manifest.metadata.shortDescription,
     description: manifest.metadata.description,
     howToPlay: manifest.metadata.howToPlay ?? '',
+    defaultLocale,
+    supportedLocales,
     ...(translations ? { translations } : {}),
     categories: manifest.metadata.categories,
     tags: manifest.metadata.tags ?? [],
