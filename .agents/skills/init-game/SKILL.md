@@ -104,12 +104,14 @@ If `hasWebDir` is `false`, run inside `<repo-path>`:
    - `schemaVersion`: `"2.0.0"`
    - `id` and `slug`: lowercase kebab-case identifier
    - `metadata`: accurate `title`, `shortDescription`, `description`,
-     `howToPlay`, `categories`, `tags`, `developer`, `defaultLocale: "en"`,
-     `supportedLocales: ["en", "vi", "ja"]`, and `translations` containing
-     natural, accurate localized copy for all 3 languages (`en`, `vi`, `ja`)
-     with `shortDescription`, `description`, and `howToPlay` in each locale so
-     Game Hub can import and display the game in English, Vietnamese, and
-     Japanese:
+     `howToPlay`, `categories`, `tags`, `developer`, `defaultLocale` (typically
+     `"en"`), `supportedLocales` listing **only the locales the child game
+     actually supports at runtime** (e.g., `["en", "vi"]` or `["en"]`, so
+     Game Hub filters its launch locale before opening the iframe), and
+     `translations` containing natural, accurate localized copy for all 3 Hub
+     display languages (`en`, `vi`, `ja`) with `shortDescription`,
+     `description`, and `howToPlay` in each locale so Game Hub can display
+     the catalog card/detail page in English, Vietnamese, and Japanese:
      ```json
      "translations": {
        "en": {
@@ -195,9 +197,18 @@ Do not break Android/iOS behavior; isolate native-only code cleanly:
      does not call native SQLite channels or `dart:io`.
    - Provide a Web storage adapter (e.g., backed by `game_platform`'s
      `PlatformStorage` / `GameStorage` or `localStorage`).
-3. **Hub Bridge (recommended)**:
-   - Wire `GameHubBridge` from `game_platform` to emit ready/lifecycle events
-     when hosted inside Game Hub's iframe.
+3. **Hub Bridge & One-Time Launch Locale (recommended)**:
+   - Wire `GamePlatform.initialize(...)` / `GameHubBridge` from `game_platform`
+     to emit ready/lifecycle events when hosted inside Game Hub's iframe.
+   - Read `GamePlatform.instance.initialHubLocale` **once at game startup**
+     (and optionally wire `GamePlatformConfig.onInitialHubLocale` as a fallback
+     if the first `HUB_INIT` arrives shortly after boot) to initialize the
+     game's starting language when launched from Game Hub.
+   - Do **not** override the player's language mid-session from subsequent Hub
+     `postMessage` events; after initial load, language changes must depend
+     solely on the child game's own in-game Settings.
+   - Add a unit/widget test verifying initial launch locale wiring (`initialHubLocale`
+     takes effect at startup without breaking standalone defaults).
 4. **Mobile-Viewport Frame on Web (`WebMobileFrame`)**:
    - On Flutter Web, portrait/mobile-first games MUST always render their mobile
      UI layout (max width `430.0`, centered horizontally) with the extra
@@ -364,9 +375,11 @@ Vercel deployment checks are complete:
 ## Final Report
 
 Summarize for the user:
-1. Changes made in the game repository (FVM/SDK, `manifest.json`, `default.json`,
-   `pubspec.yaml` including public icon/thumbnail assets, Web-safe ad/storage
-   isolation, `WebMobileFrame` mobile viewport wrapper on Web).
+1. Changes made in the game repository (FVM/SDK, `manifest.json` including
+   accurate runtime `supportedLocales`, `default.json`, `pubspec.yaml` including
+   public icon/thumbnail assets, Web-safe ad/storage isolation, one-time
+   `initialHubLocale` startup wiring, `WebMobileFrame` mobile viewport wrapper
+   on Web).
 2. Results of `doctor`, `validate`, `<flutterCommand> test`, `build`,
    `prepare-release`, and `export-manifest`.
 3. Vercel production URL (`https://<game-name>.vercel.app/index.html`), HTTP 200
