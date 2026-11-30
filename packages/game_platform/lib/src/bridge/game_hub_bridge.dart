@@ -6,6 +6,7 @@ typedef HubCommandHandler = void Function(BridgeMessage message);
 
 abstract class GameHubBridge {
   bool get isConnected;
+  String? get initialLocale;
   void connect({
     required String gameId,
     required List<String> allowedOrigins,

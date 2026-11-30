@@ -29,6 +29,7 @@ class GamePlatform {
     required this.lifecycle,
     required this.audio,
     required this.haptics,
+    this.initialHubLocale,
     this.manifest,
     this.contentRepository,
     this.syncService,
@@ -56,6 +57,8 @@ class GamePlatform {
   final GameLifecycle lifecycle;
   final GameAudio audio;
   final GameHaptics haptics;
+  /// Locale passed once by Game Hub on initial web launch (null outside Hub web embed).
+  final String? initialHubLocale;
   final GameContentRepository? contentRepository;
   final ContentSyncService? syncService;
 
@@ -103,12 +106,32 @@ class GamePlatform {
     final haptics = GameHaptics(enabled: capabilities.supportsHaptics);
     final bridge = createGameHubBridge();
 
+    String? resolveLaunchLocale(String? requested) {
+      final clean = requested?.trim();
+      if (clean == null || clean.isEmpty) return null;
+      return loadedManifest != null ? loadedManifest.resolveSupportedLocale(clean) : clean;
+    }
+
+    String? resolvedInitialLocale;
+    var initialLocaleApplied = false;
+
     if (capabilities.supportsHubBridge) {
       bridge.connect(
         gameId: config.gameId,
         allowedOrigins: config.allowedHubOrigins,
         onCommand: (cmd) {
           switch (cmd.type) {
+            case 'HUB_INIT':
+              // Apply Hub launch locale at most once on initial load; child game settings own subsequent changes.
+              if (!initialLocaleApplied) {
+                initialLocaleApplied = true;
+                final payloadLocale = cmd.payload['locale']?.toString();
+                final resolved = resolveLaunchLocale(payloadLocale);
+                if (resolved != null) {
+                  config.onInitialHubLocale?.call(resolved);
+                }
+              }
+              break;
             case 'PAUSE_GAME':
               lifecycle.notifyPaused();
               break;
@@ -124,6 +147,12 @@ class GamePlatform {
           }
         },
       );
+      resolvedInitialLocale = resolveLaunchLocale(
+        config.initialLocaleOverride ?? bridge.initialLocale,
+      );
+      if (resolvedInitialLocale != null) {
+        initialLocaleApplied = true;
+      }
     }
 
     GameContentRepository? contentRepo;
@@ -161,6 +190,7 @@ class GamePlatform {
       lifecycle: lifecycle,
       audio: audio,
       haptics: haptics,
+      initialHubLocale: resolvedInitialLocale,
       contentRepository: contentRepo,
       syncService: syncSvc,
     );

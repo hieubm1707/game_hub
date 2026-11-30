@@ -15,6 +15,8 @@ class GamePlatformConfig {
     this.allowedHubOrigins = const <String>[],
     this.syncPolicy = const SyncPolicy(),
     this.environmentOverride,
+    this.initialLocaleOverride,
+    this.onInitialHubLocale,
     this.storageOverride,
     this.nativeAdsDelegate,
     this.remoteContentSource,
@@ -29,6 +31,8 @@ class GamePlatformConfig {
   final List<String> allowedHubOrigins;
   final SyncPolicy syncPolicy;
   final GameEnvironment? environmentOverride;
+  final String? initialLocaleOverride;
+  final void Function(String locale)? onInitialHubLocale;
   final GameStorage? storageOverride;
   final NativeAdsDelegate? nativeAdsDelegate;
   final RemoteContentSource? remoteContentSource;

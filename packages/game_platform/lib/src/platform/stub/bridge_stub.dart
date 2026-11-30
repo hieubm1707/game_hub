@@ -1,9 +1,11 @@
-import '../../bridge/bridge_message.dart';
 import '../../bridge/game_hub_bridge.dart';
 
 class StubGameHubBridge implements GameHubBridge {
   @override
   bool get isConnected => false;
+
+  @override
+  String? get initialLocale => null;
 
   @override
   void connect({

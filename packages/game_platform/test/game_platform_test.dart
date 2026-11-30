@@ -69,7 +69,12 @@ void main() {
         "id": "iq-puzzle",
         "slug": "iq-puzzle",
         "version": "1.0.0",
-        "metadata": { "title": "IQ Puzzle", "categories": ["puzzle"] },
+        "metadata": {
+          "title": "IQ Puzzle",
+          "categories": ["puzzle"],
+          "defaultLocale": "en",
+          "supportedLocales": ["en", "vi"]
+        },
         "features": { "webAds": false, "nativeAds": true },
         "distribution": { "allowWebPlay": true },
         "content": { "offlineFirst": true, "syncEnabled": true }
@@ -77,6 +82,11 @@ void main() {
       ''');
       expect(valid.id, 'iq-puzzle');
       expect(valid.webAds, isFalse);
+      expect(valid.defaultLocale, 'en');
+      expect(valid.supportedLocales, ['en', 'vi']);
+      expect(valid.resolveSupportedLocale('vi'), 'vi');
+      expect(valid.resolveSupportedLocale('vi-VN'), 'vi');
+      expect(valid.resolveSupportedLocale('ja'), 'en');
 
       expect(
         () => loader.parseJson('''
@@ -265,6 +275,53 @@ void main() {
       expect(parsed.payload['locale'], 'en');
 
       expect(BridgeMessage.tryParse({'protocol': 'invalid'}), isNull);
+    });
+
+    test('resolves initialHubLocale against manifest supportedLocales only in embedded web mode', () async {
+      final manifest = ManifestLoader().parseJson('''
+      {
+        "schemaVersion": "2.0.0",
+        "id": "iq-puzzle",
+        "slug": "iq-puzzle",
+        "version": "1.0.0",
+        "metadata": {
+          "title": "IQ Puzzle",
+          "categories": ["puzzle"],
+          "defaultLocale": "en",
+          "supportedLocales": ["en", "vi"]
+        },
+        "features": { "webAds": false, "nativeAds": false, "hubBridge": true },
+        "distribution": { "allowWebPlay": true },
+        "content": { "offlineFirst": true, "syncEnabled": false }
+      }
+      ''');
+
+      // In test we pass initialLocaleOverride directly after testing embedded resolution via resolveSupportedLocale.
+      expect(manifest.resolveSupportedLocale('vi'), 'vi');
+      expect(manifest.resolveSupportedLocale('ja'), 'en');
+
+      final webPlatform = await GamePlatform.initialize(
+        const GamePlatformConfig(
+          gameId: 'iq-puzzle',
+          environmentOverride: GameEnvironment.webEmbedded,
+          initialLocaleOverride: 'vi',
+          firebaseSyncEnabled: false,
+          nativeAdsEnabled: false,
+        ),
+      );
+      expect(webPlatform.initialHubLocale, 'vi');
+
+      GamePlatform.resetForTesting();
+      final androidPlatform = await GamePlatform.initialize(
+        const GamePlatformConfig(
+          gameId: 'iq-puzzle',
+          environmentOverride: GameEnvironment.android,
+          initialLocaleOverride: 'vi',
+          firebaseSyncEnabled: false,
+          nativeAdsEnabled: false,
+        ),
+      );
+      expect(androidPlatform.initialHubLocale, isNull);
     });
   });
 }

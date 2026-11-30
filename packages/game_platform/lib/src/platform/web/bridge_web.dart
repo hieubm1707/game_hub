@@ -8,6 +8,7 @@ class WebGameHubBridge implements GameHubBridge {
   String _gameId = '';
   String _sessionId = 'standalone';
   String? _targetOrigin;
+  String? _initialLocale;
   List<String> _allowedOrigins = const [];
   HubCommandHandler? _onCommand;
   JSFunction? _listener;
@@ -15,6 +16,9 @@ class WebGameHubBridge implements GameHubBridge {
 
   @override
   bool get isConnected => _targetOrigin != null;
+
+  @override
+  String? get initialLocale => _initialLocale;
 
   @override
   void connect({
@@ -29,6 +33,10 @@ class WebGameHubBridge implements GameHubBridge {
     final params = Uri.base.queryParameters;
     if (params['sessionId'] != null && params['sessionId']!.isNotEmpty) {
       _sessionId = params['sessionId']!;
+    }
+    final queryLocale = params['locale']?.trim();
+    if (queryLocale != null && queryLocale.isNotEmpty) {
+      _initialLocale = queryLocale;
     }
     final hubOrigin = params['hubOrigin'];
     if (hubOrigin != null &&

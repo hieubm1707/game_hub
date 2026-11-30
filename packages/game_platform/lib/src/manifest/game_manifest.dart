@@ -16,6 +16,8 @@ class GameManifest {
     required this.shortDescription,
     required this.description,
     required this.categories,
+    this.defaultLocale = 'en',
+    this.supportedLocales = const <String>['en'],
     required this.webAds,
     required this.nativeAds,
     required this.offlineFirst,
@@ -36,6 +38,8 @@ class GameManifest {
   final String shortDescription;
   final String description;
   final List<String> categories;
+  final String defaultLocale;
+  final List<String> supportedLocales;
   final bool webAds;
   final bool nativeAds;
   final bool offlineFirst;
@@ -77,6 +81,21 @@ class GameManifest {
       throw GameManifestException('Manifest violates policy: distribution.allowWebPlay must be true');
     }
 
+    final rawSupportedLocales = ((metadata['supportedLocales'] as List?) ?? const [])
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final rawDefaultLocale = (metadata['defaultLocale'] as String?)?.trim();
+    final resolvedDefaultLocale = (rawDefaultLocale != null && rawDefaultLocale.isNotEmpty)
+        ? rawDefaultLocale
+        : (rawSupportedLocales.isNotEmpty ? rawSupportedLocales.first : 'en');
+    final normalizedSupportedLocales = <String>[
+      resolvedDefaultLocale,
+      ...rawSupportedLocales.where(
+        (loc) => _normalizeLocaleTag(loc) != _normalizeLocaleTag(resolvedDefaultLocale),
+      ),
+    ];
+
     return GameManifest(
       schemaVersion: schemaVersion!,
       id: id,
@@ -88,6 +107,8 @@ class GameManifest {
       categories: ((metadata['categories'] as List?) ?? const [])
           .map((e) => e.toString())
           .toList(),
+      defaultLocale: resolvedDefaultLocale,
+      supportedLocales: List<String>.unmodifiable(normalizedSupportedLocales),
       webAds: false,
       nativeAds: features['nativeAds'] == true,
       offlineFirst: content['offlineFirst'] != false,
@@ -100,4 +121,30 @@ class GameManifest {
       raw: json,
     );
   }
+
+  /// Resolves [requestedLocale] against [supportedLocales], falling back to [defaultLocale].
+  String resolveSupportedLocale(String? requestedLocale) {
+    final trimmed = requestedLocale?.trim();
+    if (trimmed == null || trimmed.isEmpty) return defaultLocale;
+
+    final normalizedReq = _normalizeLocaleTag(trimmed);
+    for (final candidate in supportedLocales) {
+      if (_normalizeLocaleTag(candidate) == normalizedReq) {
+        return candidate;
+      }
+    }
+
+    final primaryReq = normalizedReq.split('-').first;
+    if (primaryReq.isNotEmpty) {
+      for (final candidate in supportedLocales) {
+        if (_normalizeLocaleTag(candidate).split('-').first == primaryReq) {
+          return candidate;
+        }
+      }
+    }
+    return defaultLocale;
+  }
+
+  static String _normalizeLocaleTag(String raw) =>
+      raw.trim().replaceAll('_', '-').toLowerCase();
 }
