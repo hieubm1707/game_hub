@@ -120,6 +120,8 @@ async function main() {
     description:
       'Explicitly labeled test fixture validating game_platform, bundled offline puzzles, non-blocking Firebase content sync, native-only ad isolation, and the Game Hub postMessage bridge.',
     howToPlay: 'Select the missing number or pattern in each logic puzzle. All progress is saved locally.',
+    defaultLocale: 'en',
+    supportedLocales: ['en', 'vi', 'ja'],
     categories: ['puzzle', 'brain'],
     tags: ['fixture', 'iq', 'offline', 'logic'],
     developer: 'Game Hub Reference Fixture',

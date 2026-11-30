@@ -278,4 +278,42 @@ describe('Firestore Security Rules', () => {
       })
     );
   });
+
+  it('validates optional defaultLocale and supportedLocales fields on games', async () => {
+    const editorDb = testEnv.authenticatedContext('editor-1').firestore();
+
+    await assertSucceeds(
+      setDoc(
+        doc(editorDb, 'games', 'locale-ok'),
+        makeGameDoc({
+          id: 'locale-ok',
+          slug: 'locale-ok',
+          defaultLocale: 'vi',
+          supportedLocales: ['vi', 'en'],
+        })
+      )
+    );
+
+    await assertFails(
+      setDoc(
+        doc(editorDb, 'games', 'locale-bad-list'),
+        makeGameDoc({
+          id: 'locale-bad-list',
+          slug: 'locale-bad-list',
+          supportedLocales: [],
+        })
+      )
+    );
+
+    await assertFails(
+      setDoc(
+        doc(editorDb, 'games', 'locale-bad-default'),
+        makeGameDoc({
+          id: 'locale-bad-default',
+          slug: 'locale-bad-default',
+          defaultLocale: 'x',
+        })
+      )
+    );
+  });
 });

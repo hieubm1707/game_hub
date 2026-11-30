@@ -72,6 +72,16 @@ service cloud.firestore {
       );
     }
 
+    function hasValidOptionalLocales(data) {
+      return (
+        !('defaultLocale' in data)
+        || (data.defaultLocale is string && data.defaultLocale.size() >= 2 && data.defaultLocale.size() <= 10)
+      ) && (
+        !('supportedLocales' in data)
+        || (data.supportedLocales is list && data.supportedLocales.size() >= 1 && data.supportedLocales.size() <= 20)
+      );
+    }
+
     function isValidGameDocument(data, gameId) {
       return data.id == gameId
         && isValidId(data.id)
@@ -83,6 +93,7 @@ service cloud.firestore {
         && data.categories is list
         && data.features is map
         && data.features.webAds == false
+        && hasValidOptionalLocales(data)
         && hasValidGameUrls(data);
     }
 
@@ -95,6 +106,7 @@ service cloud.firestore {
         && data.revision is int && data.revision >= 1
         && data.features is map
         && data.features.webAds == false
+        && hasValidOptionalLocales(data)
         && hasValidGameUrls(data);
     }
 
