@@ -5,6 +5,7 @@ import {
   isSafeHttpUrl,
   isSafePublicAssetPath,
   manifestToGameRecordDraft,
+  normalizeGameLocales,
   sanitizeTranslations,
   validateManifest,
   type GameOrientation,
@@ -72,6 +73,8 @@ function emptyForm(): Omit<GameRecord, 'revision' | 'createdAt' | 'updatedAt'> {
     shortDescription: '',
     description: '',
     howToPlay: '',
+    defaultLocale: 'en',
+    supportedLocales: ['en'],
     categories: ['puzzle'],
     tags: [],
     developer: '',
@@ -142,6 +145,7 @@ export function AdminGameFormPage() {
         const { translations: _t, ...withoutTranslations } = rest;
         setForm({
           ...withoutTranslations,
+          ...normalizeGameLocales(rest.supportedLocales, rest.defaultLocale),
           howToPlay: rest.howToPlay || rest.translations?.en?.howToPlay || '',
           ...(normalizedTranslations ? { translations: normalizedTranslations } : {}),
         });
@@ -176,6 +180,7 @@ export function AdminGameFormPage() {
           return {
             ...prevWithoutTranslations,
             howToPlay: prev.howToPlay || draft.howToPlay || draft.translations?.en?.howToPlay || '',
+            ...normalizeGameLocales(draft.supportedLocales, draft.defaultLocale),
             ...(merged ? { translations: merged } : {}),
             manifestVersion: draft.manifestVersion,
             currentRelease: draft.currentRelease,
@@ -202,6 +207,7 @@ export function AdminGameFormPage() {
         });
         setForm((prev) => ({
           ...rest,
+          ...normalizeGameLocales(rest.supportedLocales, rest.defaultLocale),
           howToPlay: rest.howToPlay || translations?.en?.howToPlay || '',
           ...(normalizedTranslations ? { translations: normalizedTranslations } : {}),
           id: isEdit ? prev.id : rest.id,
@@ -251,11 +257,16 @@ export function AdminGameFormPage() {
       const cleanedTranslations = sanitizeTranslations(form.translations, {
         excludeLocales: ['en'],
       });
+      const normalizedLocales = normalizeGameLocales(form.supportedLocales, form.defaultLocale);
       const { translations: _ignored, ...formWithoutTranslations } = form;
       if (isEdit && id) {
         await adminGames.updateGame(
           id,
-          { ...formWithoutTranslations, translations: cleanedTranslations },
+          {
+            ...formWithoutTranslations,
+            ...normalizedLocales,
+            translations: cleanedTranslations,
+          },
           revision,
           admin.uid
         );
@@ -263,6 +274,7 @@ export function AdminGameFormPage() {
         await adminGames.createGame(
           {
             ...formWithoutTranslations,
+            ...normalizedLocales,
             ...(cleanedTranslations ? { translations: cleanedTranslations } : {}),
           },
           admin.uid
@@ -414,8 +426,77 @@ export function AdminGameFormPage() {
           />
         </div>
 
-        {/* Localized Translations (VI & JA) */}
+        {/* Child Game Locale Capability & Localized Translations (VI & JA) */}
         <div className="border-[length:var(--border-w)] hub-divider rounded-[var(--radius-input)] p-4 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="game-default-locale"
+                className="block font-numeric text-xs font-bold uppercase"
+              >
+                Default Game Locale
+              </label>
+              <select
+                id="game-default-locale"
+                value={form.defaultLocale ?? 'en'}
+                onChange={(e) => {
+                  const nextDefault = e.target.value;
+                  setForm((prev) => ({
+                    ...prev,
+                    ...normalizeGameLocales(prev.supportedLocales, nextDefault),
+                  }));
+                }}
+                className="arcade-input mt-1"
+              >
+                {Array.from(new Set([...SUPPORTED_LOCALE_CODES, ...(form.supportedLocales ?? [])])).map(
+                  (loc) => (
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
+                  )
+                )}
+              </select>
+            </div>
+            <div>
+              <span className="block font-numeric text-xs font-bold uppercase">
+                Supported Locales in Child Game
+              </span>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                {Array.from(new Set([...SUPPORTED_LOCALE_CODES, ...(form.supportedLocales ?? [])])).map(
+                  (loc) => {
+                    const checked = (form.supportedLocales ?? ['en']).includes(loc);
+                    const isDefault = (form.defaultLocale ?? 'en') === loc;
+                    return (
+                      <label
+                        key={loc}
+                        className="inline-flex items-center gap-1.5 font-numeric text-xs font-bold uppercase cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={isDefault}
+                          onChange={(e) => {
+                            setForm((prev) => {
+                              const currentList = prev.supportedLocales ?? ['en'];
+                              const nextList = e.target.checked
+                                ? [...currentList, loc]
+                                : currentList.filter((item) => item !== loc);
+                              return {
+                                ...prev,
+                                ...normalizeGameLocales(nextList, prev.defaultLocale),
+                              };
+                            });
+                          }}
+                        />
+                        <span>{loc}</span>
+                      </label>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+          </div>
+
           <p className="font-numeric text-xs font-bold uppercase hub-text-highlight">
             // Localized Copy (VI / JA — auto-filled on manifest import)
           </p>

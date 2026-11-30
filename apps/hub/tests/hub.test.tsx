@@ -833,4 +833,50 @@ describe('Game Hub Public & Admin Flows', () => {
 
     expect(await screen.findByRole('heading', { name: 'Search: "puzzle"' })).toBeInTheDocument();
   });
+
+  it('passes filtered launch locale once on GamePlayer load and ignores later Hub language changes', async () => {
+    const postMessageSpy = vi.fn();
+    const bilingualGame = makeFixtureGame({
+      defaultLocale: 'en',
+      supportedLocales: ['en', 'vi'],
+      web: {
+        ...makeFixtureGame().web,
+        artifactUrl: 'http://127.0.0.1:8090/iq-puzzle-fixture/releases/1.0.0/index.html',
+      },
+    });
+
+    // Start Hub in JA; game only supports EN and VI -> should resolve to defaultLocale ('en')
+    window.localStorage.setItem('game_hub_locale', 'ja');
+    const firstView = renderApp(['/play/iq-puzzle-fixture'], [bilingualGame], null);
+
+    const iframe = (await screen.findByTitle('IQ Puzzle (Test Fixture)')) as HTMLIFrameElement;
+    const initialSrc = iframe.getAttribute('src') ?? '';
+    expect(new URL(initialSrc).searchParams.get('locale')).toBe('en');
+
+    Object.defineProperty(iframe, 'contentWindow', {
+      value: { postMessage: postMessageSpy },
+      configurable: true,
+    });
+    fireEvent.load(iframe);
+
+    expect(postMessageSpy).toHaveBeenCalledTimes(1);
+    expect(postMessageSpy.mock.calls[0]?.[0]).toMatchObject({
+      type: 'HUB_INIT',
+      payload: { locale: 'en', embedded: true },
+    });
+
+    // Changing Hub language while playing must NOT reload iframe or send another HUB_INIT
+    fireEvent.click(screen.getByRole('button', { name: /言語を選択/i }));
+    fireEvent.click(screen.getByRole('option', { name: /tiếng việt/i }));
+
+    expect(iframe.getAttribute('src')).toBe(initialSrc);
+    expect(postMessageSpy).toHaveBeenCalledTimes(1);
+
+    // Launching again with VI active in Hub -> sends 'vi' since VI is in supportedLocales
+    firstView.unmount();
+    window.localStorage.setItem('game_hub_locale', 'vi');
+    renderApp(['/play/iq-puzzle-fixture'], [bilingualGame], null);
+    const viIframe = (await screen.findByTitle('IQ Puzzle (Test Fixture)')) as HTMLIFrameElement;
+    expect(new URL(viIframe.getAttribute('src') ?? '').searchParams.get('locale')).toBe('vi');
+  });
 });

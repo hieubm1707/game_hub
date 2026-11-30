@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { isSafeHttpUrl, type BridgeMessage, type GameRecord } from '@game-hub/contract';
+import {
+  isSafeHttpUrl,
+  resolveGameLocale,
+  type BridgeMessage,
+  type GameRecord,
+} from '@game-hub/contract';
 import { ArrowLeft, Maximize2, Minimize2, Pause, Play, RefreshCw, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { getLocalizedGameText, useI18n } from '../../app/I18nContext';
 import { getAllowedGameOrigins } from '../../firebase/client';
@@ -38,7 +43,8 @@ export function GamePlayer({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const bridgeRef = useRef<GameHubBridgeClient | null>(null);
   const hideTimerRef = useRef<number | null>(null);
-  const iframeLoadedRef = useRef(false);
+  const hubLocaleRef = useRef(locale);
+  hubLocaleRef.current = locale;
 
   const [sessionId] = useState(() => `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -117,6 +123,19 @@ export function GamePlayer({
   }, [scheduleControlsHide, clearHideTimer]);
 
   const allowedOrigins = useMemo(() => getAllowedGameOrigins(), []);
+  const supportedLocalesKey = game.supportedLocales?.join(',') ?? '';
+
+  // Lock the resolved launch locale per load/reload so Hub language changes mid-game
+  // never reload the iframe or override the child game's own in-game language settings.
+  const launchLocale = useMemo(
+    () =>
+      resolveGameLocale(hubLocaleRef.current, {
+        defaultLocale: game.defaultLocale,
+        supportedLocales: game.supportedLocales,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [game.id, game.defaultLocale, supportedLocalesKey, reloadNonce]
+  );
 
   const validatedUrl = useMemo(() => {
     const raw = game.web.artifactUrl;
@@ -124,16 +143,16 @@ export function GamePlayer({
     if (!isSafeHttpUrl(raw, allowedOrigins)) return null;
     const url = new URL(raw);
     url.searchParams.set('sessionId', sessionId);
+    url.searchParams.set('locale', launchLocale);
     if (typeof window !== 'undefined') {
       url.searchParams.set('hubOrigin', window.location.origin);
     }
     return url;
-  }, [game.web.artifactUrl, game.web.enabled, allowedOrigins, sessionId]);
+  }, [game.web.artifactUrl, game.web.enabled, allowedOrigins, sessionId, launchLocale]);
 
   const isInvalidUrl = !validatedUrl;
 
   useEffect(() => {
-    iframeLoadedRef.current = false;
     if (!validatedUrl) {
       return;
     }
@@ -170,22 +189,13 @@ export function GamePlayer({
     };
   }, [game.id, sessionId, validatedUrl, onExit, reloadNonce, enterFullscreen]);
 
-  useEffect(() => {
-    if (iframeLoadedRef.current && game.web.hubBridgeEnabled && validatedUrl) {
-      bridgeRef.current?.sendCommand('HUB_INIT', {
-        locale,
-        embedded: true,
-      });
-    }
-  }, [locale, game.web.hubBridgeEnabled, validatedUrl]);
-
   const handleIframeLoad = () => {
     // Support games both with and without bridge integration.
-    iframeLoadedRef.current = true;
+    // Send launchLocale once on initial load; afterwards child game settings own locale changes.
     setStatus('ready');
     if (game.web.hubBridgeEnabled) {
       bridgeRef.current?.sendCommand('HUB_INIT', {
-        locale,
+        locale: launchLocale,
         embedded: true,
       });
     }
