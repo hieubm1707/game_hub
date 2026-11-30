@@ -37,7 +37,7 @@ export const THEMES: ThemeMeta[] = [
 export const DEFAULT_THEME: ThemeId = 'y2k-retro';
 export const THEME_TTL_MS = 60 * 60 * 1000;
 
-const DB_NAME = 'game_hub_theme_v1';
+const DB_NAME = 'game_hub_theme_v2';
 const STORE_NAME = 'theme';
 const THEME_KEY = 'theme_id';
 
@@ -48,19 +48,6 @@ interface ThemeCacheRecord {
 
 export function isValidTheme(val: unknown): val is ThemeId {
   return typeof val === 'string' && THEMES.some((t) => t.id === val);
-}
-
-export function pickRandomTheme(randomFn: () => number = Math.random): ThemeId {
-  try {
-    const r = randomFn();
-    if (!Number.isFinite(r) || r < 0 || r >= 1) {
-      return DEFAULT_THEME;
-    }
-    const idx = Math.floor(r * THEMES.length);
-    return THEMES[idx]?.id ?? DEFAULT_THEME;
-  } catch {
-    return DEFAULT_THEME;
-  }
 }
 
 function openThemeDb(dbFactory?: IDBFactory, dbName = DB_NAME): Promise<IDBDatabase | null> {
@@ -127,12 +114,10 @@ async function writeThemeRecord(
 
 /**
  * Resolves the active theme from IndexedDB with a 1-hour TTL.
- * Picks a random theme from THEMES on miss/expiry and falls back to DEFAULT_THEME
- * (Y2K Cypher) if randomization or IndexedDB read/write fails.
+ * Always defaults to DEFAULT_THEME (Y2K Cypher) on miss, expiry, or error.
  */
 export async function resolveOrCreateThemeInIndexedDB(options?: {
   nowFn?: () => number;
-  randomFn?: () => number;
   ttlMs?: number;
   idb?: IDBFactory;
   dbName?: string;
@@ -156,9 +141,8 @@ export async function resolveOrCreateThemeInIndexedDB(options?: {
     return record.theme_id;
   }
 
-  const picked = pickRandomTheme(options?.randomFn);
-  const saved = await writeThemeRecord({ theme_id: picked, savedAt: now }, options?.idb, dbName);
-  return saved ? picked : DEFAULT_THEME;
+  await writeThemeRecord({ theme_id: DEFAULT_THEME, savedAt: now }, options?.idb, dbName);
+  return DEFAULT_THEME;
 }
 
 let inFlightThemeResolution: Promise<ThemeId> | null = null;

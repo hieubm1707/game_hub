@@ -15,7 +15,6 @@ import {
   DEFAULT_THEME,
   THEME_TTL_MS,
   THEMES,
-  pickRandomTheme,
   resolveOrCreateThemeInIndexedDB,
 } from '../src/app/ThemeContext';
 import { isLocalDevHostname, resolveAppCheckInitPlan } from '../src/firebase/client';
@@ -630,7 +629,7 @@ describe('Game Hub Public & Admin Flows', () => {
     });
   });
 
-  it('keeps only 3 themes, hides the style switcher button, and resolves theme via IndexedDB 1h TTL with Y2K Cypher fallback', async () => {
+  it('keeps Y2K Cypher as the default theme without randomization, hides style switcher, and falls back safely on IndexedDB errors', async () => {
     expect(THEMES.map((t) => ({ id: t.id, shortName: t.shortName }))).toEqual([
       { id: 'y2k-retro', shortName: 'Y2K Cypher' },
       { id: 'cartoon-rpg', shortName: 'Cartoon RPG' },
@@ -638,13 +637,14 @@ describe('Game Hub Public & Admin Flows', () => {
     ]);
     expect(DEFAULT_THEME).toBe('y2k-retro');
 
-    // Style switcher button is hidden in public UI
+    // Style switcher button is hidden and document defaults to Y2K Cypher
     renderApp(['/'], [makeFixtureGame()], null);
     expect(await screen.findAllByText('IQ Puzzle (Test Fixture)')).not.toHaveLength(0);
     expect(screen.queryByLabelText('Design style switcher')).not.toBeInTheDocument();
     expect(screen.queryByText(/STYLE:/i)).not.toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe('y2k-retro');
 
-    // Mock minimal in-memory IDBFactory to test TTL and error fallbacks
+    // Mock minimal in-memory IDBFactory to test deterministic Y2K Cypher default and error fallbacks
     const store = new Map<string, unknown>();
     const makeMockIdb = (opts?: { failOpen?: boolean; failWrite?: boolean }): IDBFactory =>
       ({
@@ -694,39 +694,32 @@ describe('Game Hub Public & Admin Flows', () => {
     const idb = makeMockIdb();
     const baseTime = 1_000_000;
 
-    // First visit: random picks cartoon-rpg (index 1 for r = 0.45) and persists to IndexedDB
+    // First visit: defaults directly to Y2K Cypher (y2k-retro) and persists it
     const first = await resolveOrCreateThemeInIndexedDB({
       idb,
       nowFn: () => baseTime,
-      randomFn: () => 0.45,
     });
-    expect(first).toBe('cartoon-rpg');
+    expect(first).toBe('y2k-retro');
+    expect(store.get('theme_id')).toEqual({ theme_id: 'y2k-retro', savedAt: baseTime });
 
-    // Within 1h TTL: returns persisted cartoon-rpg even if randomFn would pick brutalist
+    // If an explicit theme was saved within TTL, it is returned; after TTL expiry, resets to Y2K Cypher
+    store.set('theme_id', { theme_id: 'cartoon-rpg', savedAt: baseTime });
     const withinTtl = await resolveOrCreateThemeInIndexedDB({
       idb,
       nowFn: () => baseTime + THEME_TTL_MS - 1000,
-      randomFn: () => 0.9,
     });
     expect(withinTtl).toBe('cartoon-rpg');
 
-    // After 1h TTL expires: re-randomizes and persists neo-brutalist
     const expired = await resolveOrCreateThemeInIndexedDB({
       idb,
       nowFn: () => baseTime + THEME_TTL_MS,
-      randomFn: () => 0.9,
     });
-    expect(expired).toBe('neo-brutalist');
-
-    // Invalid random output defaults to Y2K Cypher (y2k-retro)
-    expect(pickRandomTheme(() => Number.NaN)).toBe('y2k-retro');
-    expect(pickRandomTheme(() => 1.5)).toBe('y2k-retro');
+    expect(expired).toBe('y2k-retro');
 
     // IndexedDB open error or write error defaults to Y2K Cypher (y2k-retro)
     expect(
       await resolveOrCreateThemeInIndexedDB({
         idb: makeMockIdb({ failOpen: true }),
-        randomFn: () => 0.9,
       })
     ).toBe('y2k-retro');
 
@@ -734,7 +727,6 @@ describe('Game Hub Public & Admin Flows', () => {
     expect(
       await resolveOrCreateThemeInIndexedDB({
         idb: makeMockIdb({ failWrite: true }),
-        randomFn: () => 0.9,
       })
     ).toBe('y2k-retro');
   });
