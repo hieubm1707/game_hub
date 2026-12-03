@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Gamepad2,
@@ -10,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { CompactCatalogGame } from '@game-hub/contract';
+import { getCategoryEditorial } from '../../app/editorialMessages';
 import { getLocalizedGameText, matchesGameQuery, useI18n } from '../../app/I18nContext';
 import {
   CategoryChipsSkeleton,
@@ -498,7 +500,7 @@ export function HomePage() {
             onMouseLeave={() => setStripPaused(false)}
             onTouchStart={() => setStripPaused(true)}
             onTouchEnd={() => setStripPaused(false)}
-            className="no-scrollbar flex snap-x snap-mandatory gap-3 sm:gap-4 overflow-x-auto pb-2"
+            className="no-scrollbar flex gap-3 sm:gap-4 overflow-x-auto pb-2"
           >
             {marqueeRecent.map((g, idx) => {
               const gText = getLocalizedGameText(g, locale);
@@ -508,7 +510,7 @@ export function HomePage() {
                   to={`/games/${g.slug}`}
                   aria-hidden={idx >= recent.length ? true : undefined}
                   tabIndex={idx >= recent.length ? -1 : undefined}
-                  className="hub-card group shrink-0 snap-start w-36 sm:w-48 flex flex-col"
+                  className="hub-card group shrink-0 w-36 sm:w-48 flex flex-col"
                 >
                   <div className="aspect-square w-full overflow-hidden bg-black relative">
                     <img
@@ -530,22 +532,81 @@ export function HomePage() {
         </section>
       )}
 
-      {/* 5. Editorial Platform Overview (helpful for visitors & search crawlers) */}
-      <section className="brutal-panel p-4 sm:p-8 space-y-3 sm:space-y-4">
+      {/* 5. Editorial Platform Overview & Genre Directory */}
+      <section className="brutal-panel p-4 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold tracking-tight">
-            {t('home.overviewTitle')}
-          </h2>
-          <Link
-            to="/about"
-            className="arcade-btn arcade-btn-sm arcade-btn-white px-3.5 py-1.5 text-xs"
-          >
-            {t('home.overviewLearnMore')}
-          </Link>
+          <div className="space-y-1">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
+              {t('home.overviewTitle')}
+            </h2>
+            <p className="text-xs sm:text-sm hub-text-muted">{t('home.pillarsSubtitle')}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/guides"
+              className="arcade-btn arcade-btn-sm arcade-btn-yellow px-3.5 py-1.5 text-xs"
+            >
+              <BookOpen className="h-3.5 w-3.5 stroke-[2.5]" />
+              {t('home.guidesBtn')}
+            </Link>
+            <Link
+              to="/about"
+              className="arcade-btn arcade-btn-sm arcade-btn-white px-3.5 py-1.5 text-xs"
+            >
+              {t('home.overviewLearnMore')}
+            </Link>
+          </div>
         </div>
+
         <p className="text-sm leading-relaxed hub-text-muted">
           {t('home.overviewBody')}
         </p>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="brutal-panel p-4 space-y-1.5">
+            <h3 className="text-sm font-bold">{t('home.pillar1Title')}</h3>
+            <p className="text-xs leading-relaxed hub-text-muted">{t('home.pillar1Body')}</p>
+          </div>
+          <div className="brutal-panel p-4 space-y-1.5">
+            <h3 className="text-sm font-bold">{t('home.pillar2Title')}</h3>
+            <p className="text-xs leading-relaxed hub-text-muted">{t('home.pillar2Body')}</p>
+          </div>
+          <div className="brutal-panel p-4 space-y-1.5">
+            <h3 className="text-sm font-bold">{t('home.pillar3Title')}</h3>
+            <p className="text-xs leading-relaxed hub-text-muted">{t('home.pillar3Body')}</p>
+          </div>
+        </div>
+
+        {categories.length > 0 && (
+          <div className="space-y-3 border-t-[length:var(--border-w)] hub-divider pt-5">
+            <div>
+              <h3 className="text-lg font-bold tracking-tight">{t('home.genresTitle')}</h3>
+              <p className="text-xs hub-text-muted">{t('home.genresSubtitle')}</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {categories.map((cat) => {
+                const editorial = getCategoryEditorial(cat.id, locale);
+                return (
+                  <Link
+                    key={cat.id}
+                    to={`/categories/${encodeURIComponent(cat.id)}`}
+                    className="hub-card p-4 space-y-1.5 transition-transform hover:-translate-y-0.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-sm">{cat.name}</span>
+                      <span className="hub-badge px-2 py-0.5 text-[10px] uppercase">
+                        {cat.id}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed hub-text-muted line-clamp-3">
+                      {editorial.summary}
+                    </p>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

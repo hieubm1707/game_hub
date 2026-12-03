@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Gamepad2, Search, Sparkles, X } from 'lucide-react';
 import { useI18n } from '../app/I18nContext';
+import { useCatalog } from '../hooks/useCatalog';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function PublicLayout() {
@@ -10,6 +11,7 @@ export function PublicLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useI18n();
+  const { categories } = useCatalog();
 
   useEffect(() => {
     setMobileSearchOpen(false);
@@ -21,6 +23,8 @@ export function PublicLayout() {
     setMobileSearchOpen(false);
     navigate(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/games');
   };
+
+  const navCategories = categories.slice(0, 6);
 
   return (
     <div className="min-h-screen flex flex-col arcade-bg">
@@ -68,7 +72,7 @@ export function PublicLayout() {
             </button>
           </form>
 
-          <nav className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 text-xs">
+          <nav aria-label="Main navigation" className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 text-xs">
             <button
               type="button"
               onClick={() => setMobileSearchOpen((prev) => !prev)}
@@ -83,6 +87,14 @@ export function PublicLayout() {
               )}
             </button>
             <Link
+              to="/"
+              className={`hidden sm:inline-flex arcade-btn arcade-btn-sm whitespace-nowrap px-3 py-1.5 ${
+                location.pathname === '/' ? 'arcade-btn-pink' : 'arcade-btn-white'
+              }`}
+            >
+              {t('nav.home')}
+            </Link>
+            <Link
               to="/games"
               className={`arcade-btn arcade-btn-sm whitespace-nowrap px-2.5 py-1.5 sm:px-3.5 sm:py-2 ${
                 location.pathname.startsWith('/games') || location.pathname.startsWith('/categories')
@@ -91,6 +103,14 @@ export function PublicLayout() {
               }`}
             >
               {t('nav.games')}
+            </Link>
+            <Link
+              to="/about"
+              className={`hidden lg:inline-flex arcade-btn arcade-btn-sm whitespace-nowrap px-3 py-1.5 ${
+                location.pathname.startsWith('/about') ? 'arcade-btn-pink' : 'arcade-btn-white'
+              }`}
+            >
+              {t('nav.about')}
             </Link>
             <LanguageSwitcher />
           </nav>
@@ -127,27 +147,80 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="hub-footer mt-6 sm:mt-8 py-5 sm:py-6">
-        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4 px-3 sm:px-4">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="hub-brand px-2.5 py-0.5 text-xs font-bold">GAME HUB</span>
+      <footer className="hub-footer mt-6 sm:mt-8 py-6 sm:py-8">
+        <div className="mx-auto max-w-6xl px-3 sm:px-4 space-y-6">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-2.5">
+              <span className="hub-brand inline-block px-2.5 py-0.5 text-xs font-bold">GAME HUB</span>
+              <p className="text-xs leading-relaxed hub-text-muted">{t('footer.tagline')}</p>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="font-numeric text-xs font-bold uppercase tracking-wider">
+                {t('footer.browseTitle')}
+              </h2>
+              <ul className="space-y-1.5 text-xs">
+                <li>
+                  <Link to="/games" className="hover:underline font-medium">
+                    {t('common.allGames')}
+                  </Link>
+                </li>
+                {navCategories.slice(0, 4).map((cat) => (
+                  <li key={cat.id}>
+                    <Link
+                      to={`/categories/${encodeURIComponent(cat.id)}`}
+                      className="hover:underline hub-text-muted"
+                    >
+                      {cat.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="font-numeric text-xs font-bold uppercase tracking-wider">
+                {t('footer.resourcesTitle')}
+              </h2>
+              <ul className="space-y-1.5 text-xs">
+                <li>
+                  <Link to="/guides" className="hover:underline font-medium">
+                    {t('footer.guides')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/about" className="hover:underline hub-text-muted">
+                    {t('footer.about')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/contact" className="hover:underline hub-text-muted">
+                    {t('footer.contact')}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="font-numeric text-xs font-bold uppercase tracking-wider">
+                {t('footer.legalTitle')}
+              </h2>
+              <div className="flex flex-col items-start gap-2 pt-0.5">
+                <Link to="/privacy" className="arcade-btn arcade-btn-sm arcade-btn-yellow px-3 py-1 text-[11px]">
+                  {t('footer.privacy')}
+                </Link>
+                <Link to="/terms" className="arcade-btn arcade-btn-sm arcade-btn-cyan px-3 py-1 text-[11px]">
+                  {t('footer.terms')}
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t-[length:var(--border-w)] hub-divider pt-4 flex flex-wrap items-center justify-between gap-2">
             <p className="font-numeric text-xs font-bold">
               {t('footer.copyright', { year: new Date().getFullYear() })}
             </p>
-          </div>
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-2.5 text-xs w-full sm:w-auto">
-            <Link to="/about" className="arcade-btn arcade-btn-sm arcade-btn-white px-3 py-1.5 sm:py-1 text-[11px]">
-              {t('footer.about')}
-            </Link>
-            <Link to="/contact" className="arcade-btn arcade-btn-sm arcade-btn-lime px-3 py-1.5 sm:py-1 text-[11px]">
-              {t('footer.contact')}
-            </Link>
-            <Link to="/privacy" className="arcade-btn arcade-btn-sm arcade-btn-yellow px-3 py-1.5 sm:py-1 text-[11px]">
-              {t('footer.privacy')}
-            </Link>
-            <Link to="/terms" className="arcade-btn arcade-btn-sm arcade-btn-cyan px-3 py-1.5 sm:py-1 text-[11px]">
-              {t('footer.terms')}
-            </Link>
+            <p className="font-numeric text-[11px] hub-text-muted">hieutien.life</p>
           </div>
         </div>
       </footer>

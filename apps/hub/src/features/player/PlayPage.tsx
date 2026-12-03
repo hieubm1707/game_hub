@@ -24,7 +24,11 @@ export function PlayPage() {
   }, [slug, games]);
 
   const localizedTitle = game ? getLocalizedGameText(game, locale).title : null;
-  useDocumentTitle(localizedTitle ? `${t('common.playNow')} — ${localizedTitle}` : t('common.playNow'));
+  useDocumentTitle(
+    localizedTitle ? `${t('common.playNow')} — ${localizedTitle}` : t('common.playNow'),
+    undefined,
+    { robots: 'noindex, follow' }
+  );
 
   if (loading) {
     return (
@@ -48,5 +52,18 @@ export function PlayPage() {
     );
   }
 
-  return <GamePlayer game={game} onExit={() => navigate(`/games/${game.slug}`)} />;
+  return (
+    <div className="space-y-3">
+      <GamePlayer game={game} onExit={() => navigate(`/games/${game.slug}`)} />
+      <div className="brutal-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="hub-text-muted">{t('player.controlsHint')}</span>
+        <Link
+          to={`/games/${game.slug}`}
+          className="font-bold underline hub-text-highlight"
+        >
+          {t('player.backToDetails')} →
+        </Link>
+      </div>
+    </div>
+  );
 }

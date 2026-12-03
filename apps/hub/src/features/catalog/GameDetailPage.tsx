@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { GameRecord } from '@game-hub/contract';
 import { ArrowLeft, Play, Smartphone } from 'lucide-react';
-import { getLocalizedGameText, useI18n } from '../../app/I18nContext';
+import { getCategoryEditorial } from '../../app/editorialMessages';
+import { getLocalizedGameText, SUPPORTED_LOCALES, useI18n } from '../../app/I18nContext';
 import { useRepositories } from '../../app/RepositoryContext';
 import { GameCategoryBadge, GameGrid } from '../../components/GameCard';
 import { useCatalog } from '../../hooks/useCatalog';
@@ -78,6 +79,22 @@ export function GameDetailPage() {
   const related = catalogGames
     .filter((g) => g.id !== game.id && g.categories.some((c) => game.categories.includes(c)))
     .slice(0, 3);
+  const primaryCategory = game.categories[0] ?? 'puzzle';
+  const categoryEditorial = getCategoryEditorial(primaryCategory, locale);
+  const localeCodes =
+    game.supportedLocales && game.supportedLocales.length > 0
+      ? game.supportedLocales
+      : [game.defaultLocale ?? 'en'];
+  const supportedLocaleLabels = localeCodes
+    .map((code) => SUPPORTED_LOCALES.find((l) => l.code === code)?.nativeLabel ?? code.toUpperCase())
+    .join(' · ');
+  const controlsLabel =
+    game.web.supportsTouch && game.web.supportsKeyboard
+      ? t('detail.specControlsBoth')
+      : game.web.supportsTouch
+        ? t('detail.specControlsTouch')
+        : t('detail.specControlsKeyboard');
+  const updatedDateLabel = game.updatedAt ? game.updatedAt.slice(0, 10) : '—';
 
   const handlePlayClick = () => {
     if (shouldShowInstallPrompt(game)) {
@@ -173,19 +190,91 @@ export function GameDetailPage() {
           </div>
         </aside>
 
-        <div className="order-3 lg:order-none lg:col-span-2 brutal-panel p-4 sm:p-6 space-y-4">
-          <h2 className="border-b-[length:var(--border-w)] hub-divider pb-2 font-numeric text-base font-bold uppercase">
-            {t('detail.aboutHeading')}
-          </h2>
-          <p className="text-sm font-medium leading-relaxed">{localized.description}</p>
-          {localized.howToPlay && (
-            <div className="border-t-[length:var(--border-w)] hub-divider pt-4 space-y-2">
-              <h3 className="font-numeric text-sm font-bold uppercase hub-text-highlight">
-                {t('detail.howToPlayHeading')}
-              </h3>
-              <p className="text-sm font-medium leading-relaxed">{localized.howToPlay}</p>
-            </div>
-          )}
+        <div className="order-3 lg:order-none lg:col-span-2 space-y-6">
+          <div className="brutal-panel p-4 sm:p-6 space-y-4">
+            <h2 className="border-b-[length:var(--border-w)] hub-divider pb-2 font-numeric text-base font-bold uppercase">
+              {t('detail.aboutHeading')}
+            </h2>
+            <p className="text-sm font-medium leading-relaxed">{localized.description}</p>
+            {localized.howToPlay && (
+              <div className="border-t-[length:var(--border-w)] hub-divider pt-4 space-y-2">
+                <h3 className="font-numeric text-sm font-bold uppercase hub-text-highlight">
+                  {t('detail.howToPlayHeading')}
+                </h3>
+                <p className="text-sm font-medium leading-relaxed">{localized.howToPlay}</p>
+              </div>
+            )}
+            {game.tags.length > 0 && (
+              <div className="border-t-[length:var(--border-w)] hub-divider pt-4 space-y-2">
+                <h3 className="font-numeric text-xs font-bold uppercase hub-text-muted">
+                  {t('detail.tagsHeading')}
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {game.tags.map((tag) => (
+                    <span key={tag} className="hub-badge px-2.5 py-0.5 text-[11px]">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="brutal-panel p-4 sm:p-6 space-y-4">
+            <h2 className="border-b-[length:var(--border-w)] hub-divider pb-2 font-numeric text-base font-bold uppercase">
+              {t('detail.specsHeading')}
+            </h2>
+            <dl className="grid gap-3 sm:grid-cols-2 text-xs">
+              <div className="brutal-panel p-3 space-y-1">
+                <dt className="font-bold uppercase tracking-wider hub-text-muted">
+                  {t('detail.specLanguages')}
+                </dt>
+                <dd className="font-semibold">{supportedLocaleLabels}</dd>
+              </div>
+              <div className="brutal-panel p-3 space-y-1">
+                <dt className="font-bold uppercase tracking-wider hub-text-muted">
+                  {t('detail.specControls')}
+                </dt>
+                <dd className="font-semibold">{controlsLabel}</dd>
+              </div>
+              <div className="brutal-panel p-3 space-y-1">
+                <dt className="font-bold uppercase tracking-wider hub-text-muted">
+                  {t('detail.specOffline')}
+                </dt>
+                <dd className="font-semibold">{t('detail.specOfflineYes')}</dd>
+              </div>
+              <div className="brutal-panel p-3 space-y-1">
+                <dt className="font-bold uppercase tracking-wider hub-text-muted">
+                  {t('detail.specStorage')}
+                </dt>
+                <dd className="font-semibold">{t('detail.specStorageValue')}</dd>
+              </div>
+              <div className="brutal-panel p-3 space-y-1">
+                <dt className="font-bold uppercase tracking-wider hub-text-muted">
+                  {t('detail.specRelease')}
+                </dt>
+                <dd className="font-numeric font-semibold">v{game.currentRelease}</dd>
+              </div>
+              <div className="brutal-panel p-3 space-y-1">
+                <dt className="font-bold uppercase tracking-wider hub-text-muted">
+                  {t('detail.specUpdated')}
+                </dt>
+                <dd className="font-numeric font-semibold">{updatedDateLabel}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="brutal-panel p-4 sm:p-6 space-y-3">
+            <h2 className="border-b-[length:var(--border-w)] hub-divider pb-2 font-numeric text-base font-bold uppercase">
+              {t('detail.strategyHeading')}
+            </h2>
+            <p className="text-sm leading-relaxed hub-text-muted">
+              <strong className="hub-text-highlight">{t('detail.strategyTipLabel')}: </strong>
+              {categoryEditorial.tip}
+            </p>
+            <p className="text-xs leading-relaxed hub-text-muted">{t('detail.controlsNote')}</p>
+            <p className="text-xs leading-relaxed hub-text-muted">{t('detail.privacyNote')}</p>
+          </div>
         </div>
       </div>
 

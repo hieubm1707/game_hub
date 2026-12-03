@@ -11,6 +11,7 @@ export interface SocialMetadataOptions {
   description?: string;
   image?: string;
   path?: string;
+  robots?: string;
 }
 
 function upsertMetaTag(
@@ -44,6 +45,7 @@ export function useDocumentTitle(
   const socialDescription = social?.description;
   const socialImage = social?.image;
   const socialPath = social?.path;
+  const robots = social?.robots ?? 'index, follow';
 
   useEffect(() => {
     document.title = `${title} — Game Hub`;
@@ -72,9 +74,11 @@ export function useDocumentTitle(
     upsertMetaTag('name', 'twitter:image', resolvedImage);
     upsertMetaTag('name', 'twitter:image:alt', resolvedTitle);
 
+    upsertMetaTag('name', 'robots', robots);
+
     const canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) {
       canonical.setAttribute('href', resolvedUrl);
     }
-  }, [title, description, socialTitle, socialDescription, socialImage, socialPath]);
+  }, [title, description, socialTitle, socialDescription, socialImage, socialPath, robots]);
 }

@@ -149,16 +149,16 @@ describe('Game Hub Public & Admin Flows', () => {
     const langTrigger = screen.getByRole('button', { name: /select language/i });
     expect(langTrigger.querySelector('[data-flag="en"]')).not.toBeNull();
     fireEvent.click(langTrigger);
-    const viOption = screen.getByRole('option', { name: /tiếng việt/i });
+    const viOption = screen.getByRole('option', { name: /vietnamese/i });
     expect(viOption.querySelector('[data-flag="vi"]')).not.toBeNull();
-    expect(screen.getByRole('option', { name: /日本語/i }).querySelector('[data-flag="ja"]')).not.toBeNull();
+    expect(screen.getByRole('option', { name: /japanese/i }).querySelector('[data-flag="ja"]')).not.toBeNull();
     fireEvent.click(viOption);
     expect(await screen.findByText('Chơi ngay')).toBeInTheDocument();
     expect(screen.getByText('Mô tả chi tiết trò chơi giải đố logic offline.')).toBeInTheDocument();
     expect(screen.getByText('Chạm vào các ô để giải câu đố logic.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /chọn ngôn ngữ/i }));
-    fireEvent.click(screen.getByRole('option', { name: /日本語/i }));
+    fireEvent.click(screen.getByRole('option', { name: /tiếng nhật/i }));
     expect(await screen.findByText('今すぐプレイ')).toBeInTheDocument();
     expect(screen.getByText('オフライン対応ロジックパズルの詳細説明。')).toBeInTheDocument();
     expect(screen.getByText('タイルをタップしてパズルを解きます。')).toBeInTheDocument();
@@ -374,7 +374,7 @@ describe('Game Hub Public & Admin Flows', () => {
 
     const langTriggers = screen.getAllByRole('button', { name: /select language/i });
     fireEvent.click(langTriggers[langTriggers.length - 1]!);
-    fireEvent.click(screen.getByRole('option', { name: /tiếng việt/i }));
+    fireEvent.click(screen.getByRole('option', { name: /vietnamese/i }));
     expect(
       await screen.findByText('Đường dẫn game bị thiếu hoặc không thuộc nguồn đáng tin cậy.')
     ).toBeInTheDocument();
@@ -441,7 +441,7 @@ describe('Game Hub Public & Admin Flows', () => {
     expect(screen.queryByText('contact@hieutien.life')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /select language/i }));
-    fireEvent.click(screen.getByRole('option', { name: /tiếng việt/i }));
+    fireEvent.click(screen.getByRole('option', { name: /vietnamese/i }));
     expect(await screen.findByRole('heading', { name: 'Liên hệ với chúng tôi' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Giới thiệu Game Hub' }));
@@ -454,7 +454,7 @@ describe('Game Hub Public & Admin Flows', () => {
     expect(await screen.findByRole('heading', { name: 'Điều khoản sử dụng' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /chọn ngôn ngữ/i }));
-    fireEvent.click(screen.getByRole('option', { name: /日本語/i }));
+    fireEvent.click(screen.getByRole('option', { name: /tiếng nhật/i }));
     expect(await screen.findByRole('heading', { name: '利用規約' })).toBeInTheDocument();
   });
 
@@ -859,7 +859,7 @@ describe('Game Hub Public & Admin Flows', () => {
 
     // Changing Hub language while playing must NOT reload iframe or send another HUB_INIT
     fireEvent.click(screen.getByRole('button', { name: /言語を選択/i }));
-    fireEvent.click(screen.getByRole('option', { name: /tiếng việt/i }));
+    fireEvent.click(screen.getByRole('option', { name: /ベトナム語/i }));
 
     expect(iframe.getAttribute('src')).toBe(initialSrc);
     expect(postMessageSpy).toHaveBeenCalledTimes(1);
@@ -870,5 +870,65 @@ describe('Game Hub Public & Admin Flows', () => {
     renderApp(['/play/iq-puzzle-fixture'], [bilingualGame], null);
     const viIframe = (await screen.findByTitle('IQ Puzzle (Test Fixture)')) as HTMLIFrameElement;
     expect(new URL(viIframe.getAttribute('src') ?? '').searchParams.get('locale')).toBe('vi');
+  });
+
+  it('renders Guides & FAQ page, unique category editorial content, enriched game detail specs, and noindex on PlayPage', async () => {
+    const game = makeFixtureGame({
+      tags: ['grid', 'deduction'],
+    });
+
+    // 1. Guides & FAQ page renders and localizes
+    const guidesView = renderApp(['/guides'], [game], null);
+    expect(
+      await screen.findByRole('heading', { name: 'Player Guides & Frequently Asked Questions' })
+    ).toBeInTheDocument();
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+
+    fireEvent.click(screen.getByRole('button', { name: /select language/i }));
+    fireEvent.click(screen.getByRole('option', { name: /vietnamese/i }));
+    expect(
+      await screen.findByRole('heading', { name: 'Hướng Dẫn Chơi & Câu Hỏi Thường Gặp' })
+    ).toBeInTheDocument();
+    guidesView.unmount();
+
+    // 2. Category page renders unique editorial content
+    window.localStorage.setItem('game_hub_locale', 'en');
+    const categoryView = renderApp(['/categories/puzzle'], [game], null);
+    expect(
+      await screen.findByRole('heading', { name: 'Spatial & Tactile Puzzle Games' })
+    ).toBeInTheDocument();
+    categoryView.unmount();
+
+    // 3. GameDetailPage renders Technical & Play Profile and Strategy Guide
+    const detailView = renderApp(['/games/iq-puzzle-fixture'], [game], null);
+    expect(await screen.findByText('// Technical & Play Profile')).toBeInTheDocument();
+    expect(screen.getByText('// Strategy & Controls Guide')).toBeInTheDocument();
+    expect(screen.getByText('#grid')).toBeInTheDocument();
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+    detailView.unmount();
+
+    // 4. PlayPage sets noindex, follow to prevent thin iframe indexing
+    renderApp(['/play/iq-puzzle-fixture'], [game], null);
+    await screen.findByTitle('IQ Puzzle (Test Fixture)');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
+  });
+
+  it('shows only the two unselected languages in LanguageSwitcher dropdown localized to the active language', async () => {
+    renderApp(['/'], [makeFixtureGame()], null);
+    const trigger = await screen.findByRole('button', { name: /select language/i });
+    fireEvent.click(trigger);
+
+    const enOptions = screen.getAllByRole('option');
+    expect(enOptions).toHaveLength(2);
+    expect(screen.queryByRole('option', { name: /english/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /vietnamese/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /japanese/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('option', { name: /vietnamese/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /chọn ngôn ngữ/i }));
+    const viOptions = screen.getAllByRole('option');
+    expect(viOptions).toHaveLength(2);
+    expect(screen.getByRole('option', { name: /tiếng anh/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /tiếng nhật/i })).toBeInTheDocument();
   });
 });

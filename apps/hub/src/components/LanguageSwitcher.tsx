@@ -113,30 +113,25 @@ export function LanguageSwitcher() {
           aria-label={t('nav.languageAria')}
           className="brutal-panel absolute right-0 mt-2 z-50 min-w-[168px] max-w-[calc(100vw-24px)] p-1.5 space-y-1"
         >
-          {SUPPORTED_LOCALES.map((item) => {
-            const isSelected = item.code === locale;
-            return (
-              <button
-                key={item.code}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => {
-                  setLocale(item.code);
-                  setOpen(false);
-                }}
-                className={`arcade-btn arcade-btn-sm w-full justify-between px-2.5 py-1.5 text-xs ${
-                  isSelected ? 'arcade-btn-pink' : 'arcade-btn-white'
-                }`}
-              >
-                <span className="inline-flex items-center gap-2 normal-case">
-                  <LocaleFlag code={item.code} />
-                  <span>{item.nativeLabel}</span>
-                </span>
-                <span className="font-numeric text-[10px] opacity-80">{item.shortLabel}</span>
-              </button>
-            );
-          })}
+          {SUPPORTED_LOCALES.filter((item) => item.code !== locale).map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              role="option"
+              aria-selected={false}
+              onClick={() => {
+                setLocale(item.code);
+                setOpen(false);
+              }}
+              className="arcade-btn arcade-btn-sm arcade-btn-white w-full justify-between px-2.5 py-1.5 text-xs"
+            >
+              <span className="inline-flex items-center gap-2 normal-case">
+                <LocaleFlag code={item.code} />
+                <span>{t(`lang.${item.code}`)}</span>
+              </span>
+              <span className="font-numeric text-[10px] opacity-80">{item.shortLabel}</span>
+            </button>
+          ))}
         </div>
       )}
     </div>

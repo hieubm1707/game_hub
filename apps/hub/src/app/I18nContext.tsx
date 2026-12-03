@@ -6,6 +6,7 @@ import {
   type SupportedLocale,
 } from '@game-hub/contract';
 import { LEGAL_MESSAGES } from './legalMessages';
+import { EDITORIAL_MESSAGES } from './editorialMessages';
 
 export type { SupportedLocale };
 
@@ -135,6 +136,7 @@ const MESSAGES = {
     'legal.notFoundDesc':
       'The page or game you are looking for may have been moved, renamed, or is no longer available.',
     ...LEGAL_MESSAGES.en,
+    ...EDITORIAL_MESSAGES.en,
   },
   vi: {
     // Topbar & Header & Footer
@@ -247,6 +249,7 @@ const MESSAGES = {
     'legal.notFoundDesc':
       'Trang hoặc trò chơi bạn đang tìm có thể đã được di chuyển, đổi tên hoặc không còn tồn tại.',
     ...LEGAL_MESSAGES.vi,
+    ...EDITORIAL_MESSAGES.vi,
   },
   ja: {
     // Topbar & Header & Footer
@@ -359,6 +362,7 @@ const MESSAGES = {
     'legal.notFoundDesc':
       'お探しのページまたはゲームは移動・名称変更されたか、現在利用できません。',
     ...LEGAL_MESSAGES.ja,
+    ...EDITORIAL_MESSAGES.ja,
   },
 } as const;
 

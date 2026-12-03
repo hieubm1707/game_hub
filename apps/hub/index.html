@@ -55,9 +55,73 @@
       src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9316787614424289"
       crossorigin="anonymous"
     ></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Game Hub",
+        "url": "https://hieutien.life/",
+        "description": "Curated offline-first puzzle, logic, deduction, and strategy browser games playable instantly without sign-up.",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://hieutien.life/search?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        background-color: #0d1538;
+        color: #e8f1ff;
+        margin: 0;
+      }
+    </style>
   </head>
   <body class="arcade-bg antialiased">
     <div id="root"></div>
+    <noscript>
+      <header>
+        <nav aria-label="Main navigation">
+          <a href="/">Game Hub</a> |
+          <a href="/games">All Games</a> |
+          <a href="/categories/puzzle">Puzzle</a> |
+          <a href="/categories/logic">Logic</a> |
+          <a href="/categories/strategy">Strategy</a> |
+          <a href="/guides">Guides &amp; FAQ</a> |
+          <a href="/about">About</a> |
+          <a href="/contact">Contact</a>
+        </nav>
+      </header>
+      <main>
+        <h1>Game Hub — Free Offline-First Browser Games</h1>
+        <p>
+          Welcome to Game Hub (hieutien.life), an independent browser gaming portal dedicated to original,
+          handcrafted puzzle, logic, deduction, and strategy games. Every title launches instantly in modern
+          desktop and mobile browsers with zero mandatory registration, zero paywalls, and local progress saving.
+        </p>
+        <section>
+          <h2>Featured Game Categories</h2>
+          <ul>
+            <li><strong><a href="/categories/puzzle">Puzzle Games</a>:</strong> Spatial reasoning, grid deduction, and tactile brain teasers designed for focused sessions.</li>
+            <li><strong><a href="/categories/logic">Logic &amp; Deduction</a>:</strong> Witness cross-examination, rule-based elimination, and pure logical inference challenges.</li>
+            <li><strong><a href="/categories/strategy">Strategy &amp; Memory</a>:</strong> Turn-based tactical puzzles, pattern recall, and multi-step planning games.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Player Guides &amp; Offline-First Architecture</h2>
+          <p>
+            Unlike traditional web portals that require constant server connections, Game Hub titles bundle their
+            core levels directly with each release and store scores and settings locally in your browser via
+            localStorage and IndexedDB. Visit our <a href="/guides">Player Guides &amp; FAQ</a> to learn how
+            to manage local saves, master deduction mechanics, and optimize controls on desktop or touchscreens.
+          </p>
+        </section>
+      </main>
+      <footer>
+        <p>&copy; 2026 Game Hub (hieutien.life) — <a href="/about">About</a> · <a href="/guides">Guides &amp; FAQ</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a> · <a href="/contact">Contact</a></p>
+      </footer>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

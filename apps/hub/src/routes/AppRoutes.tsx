@@ -12,6 +12,7 @@ import {
   PrivacyPage,
   TermsPage,
 } from '../features/catalog/LegalPages';
+import { GuidesPage } from '../features/catalog/GuidesPage';
 import { PlayPage } from '../features/player/PlayPage';
 import { AdminLoginPage } from '../features/admin/AdminLoginPage';
 import { AdminLayout } from '../features/admin/AdminLayout';
@@ -37,6 +38,7 @@ export function AppRoutes() {
           <Route path="/play/:slug" element={<PlayPage />} />
           <Route path="/categories/:category" element={<GamesListPage />} />
           <Route path="/search" element={<GamesListPage />} />
+          <Route path="/guides" element={<GuidesPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />

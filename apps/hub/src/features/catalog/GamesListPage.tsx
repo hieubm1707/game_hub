@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { BookOpen, Search } from 'lucide-react';
+import { getCategoryEditorial } from '../../app/editorialMessages';
 import { matchesGameQuery, useI18n } from '../../app/I18nContext';
 import {
   CategoryChipsSkeleton,
@@ -18,12 +19,27 @@ export function GamesListPage() {
   const { games, categories, loading, error } = useCatalog();
   const { locale, t } = useI18n();
 
+  const categoryEditorial = category ? getCategoryEditorial(category, locale) : null;
   const heading = category
     ? t('catalog.categoryHeading', { category })
     : initialQ
       ? t('catalog.searchHeading', { query: initialQ })
       : t('common.allGames');
-  useDocumentTitle(heading);
+  useDocumentTitle(
+    heading,
+    categoryEditorial?.summary ?? t('home.docDesc'),
+    category
+      ? {
+          title: `${heading} — Game Hub`,
+          description: categoryEditorial?.summary,
+          path: `/categories/${encodeURIComponent(category)}`,
+        }
+      : {
+          title: `${heading} — Game Hub`,
+          description: t('home.docDesc'),
+          path: '/games',
+        }
+  );
 
   const filtered = useMemo(() => {
     return games.filter((g) => {
@@ -94,6 +110,53 @@ export function GamesListPage() {
       ) : (
         <GameGrid games={filtered} emptyText={t('catalog.emptyCached')} />
       )}
+
+      {/* Unique Category or Catalog Editorial Guide */}
+      <section className="brutal-panel p-4 sm:p-6 space-y-3">
+        {categoryEditorial ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold tracking-tight">{categoryEditorial.headline}</h2>
+              <Link
+                to="/guides"
+                className="arcade-btn arcade-btn-sm arcade-btn-white px-3 py-1.5 text-xs"
+              >
+                <BookOpen className="h-3.5 w-3.5 stroke-[2.5]" />
+                {t('home.guidesBtn')}
+              </Link>
+            </div>
+            <p className="text-sm leading-relaxed hub-text-muted">{categoryEditorial.summary}</p>
+            <div className="grid gap-3 sm:grid-cols-2 border-t-[length:var(--border-w)] hub-divider pt-3 text-xs">
+              <div>
+                <span className="font-bold uppercase tracking-wider hub-text-highlight">
+                  {t('catalog.focusLabel')}:{' '}
+                </span>
+                <span className="hub-text-muted">{categoryEditorial.focusLabel}</span>
+              </div>
+              <div>
+                <span className="font-bold uppercase tracking-wider hub-text-highlight">
+                  {t('catalog.tipLabel')}:{' '}
+                </span>
+                <span className="hub-text-muted">{categoryEditorial.tip}</span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold tracking-tight">{t('catalog.guideNoteTitle')}</h2>
+              <Link
+                to="/guides"
+                className="arcade-btn arcade-btn-sm arcade-btn-yellow px-3 py-1.5 text-xs"
+              >
+                <BookOpen className="h-3.5 w-3.5 stroke-[2.5]" />
+                {t('home.guidesBtn')}
+              </Link>
+            </div>
+            <p className="text-sm leading-relaxed hub-text-muted">{t('catalog.guideNoteBody')}</p>
+          </>
+        )}
+      </section>
     </div>
   );
 }
