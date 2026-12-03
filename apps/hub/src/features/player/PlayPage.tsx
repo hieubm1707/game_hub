@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { GameRecord } from '@game-hub/contract';
 import { getLocalizedGameText, useI18n } from '../../app/I18nContext';
@@ -30,6 +30,10 @@ export function PlayPage() {
     { robots: 'noindex, follow' }
   );
 
+  const handleExit = useCallback(() => {
+    navigate(`/games/${game?.slug ?? slug ?? ''}`);
+  }, [navigate, game?.slug, slug]);
+
   if (loading) {
     return (
       <div className="brutal-panel p-10 text-center space-y-4">
@@ -54,7 +58,7 @@ export function PlayPage() {
 
   return (
     <div className="space-y-3">
-      <GamePlayer game={game} onExit={() => navigate(`/games/${game.slug}`)} />
+      <GamePlayer game={game} onExit={handleExit} />
       <div className="brutal-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="hub-text-muted">{t('player.controlsHint')}</span>
         <Link

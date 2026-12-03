@@ -857,12 +857,13 @@ describe('Game Hub Public & Admin Flows', () => {
       payload: { locale: 'en', embedded: true },
     });
 
-    // Changing Hub language while playing must NOT reload iframe or send another HUB_INIT
+    // Changing Hub language while playing must NOT reload iframe, show loading overlay, or send another HUB_INIT
     fireEvent.click(screen.getByRole('button', { name: /言語を選択/i }));
     fireEvent.click(screen.getByRole('option', { name: /ベトナム語/i }));
 
     expect(iframe.getAttribute('src')).toBe(initialSrc);
     expect(postMessageSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Đang tải|Loading/i)).not.toBeInTheDocument();
 
     // Launching again with VI active in Hub -> sends 'vi' since VI is in supportedLocales
     firstView.unmount();

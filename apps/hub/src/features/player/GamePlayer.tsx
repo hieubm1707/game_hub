@@ -43,6 +43,8 @@ export function GamePlayer({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const bridgeRef = useRef<GameHubBridgeClient | null>(null);
   const hideTimerRef = useRef<number | null>(null);
+  const onExitRef = useRef(onExit);
+  onExitRef.current = onExit;
   const hubLocaleRef = useRef(locale);
   hubLocaleRef.current = locale;
 
@@ -171,7 +173,7 @@ export function GamePlayer({
         } else if (msg.type === 'SCORE_UPDATED' && typeof msg.payload.score === 'number') {
           setLastScore(msg.payload.score);
         } else if (msg.type === 'REQUEST_EXIT') {
-          onExit();
+          onExitRef.current();
         } else if (msg.type === 'REQUEST_FULLSCREEN') {
           enterFullscreen();
         } else if (msg.type === 'GAME_ERROR') {
@@ -187,7 +189,7 @@ export function GamePlayer({
       bridge.dispose();
       bridgeRef.current = null;
     };
-  }, [game.id, sessionId, validatedUrl, onExit, reloadNonce, enterFullscreen]);
+  }, [game.id, sessionId, validatedUrl, reloadNonce, enterFullscreen]);
 
   const handleIframeLoad = () => {
     // Support games both with and without bridge integration.
